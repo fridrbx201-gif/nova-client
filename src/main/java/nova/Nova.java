@@ -23,6 +23,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import org.lwjgl.glfw.GLFW;
 
 public class Nova implements ClientModInitializer {
+    public static volatile boolean xray;
     static final class Module {
         final String category, name; final boolean soloOnly; boolean on;
         Module(String c, String n, boolean s) { category = c; name = n; soloOnly = s; }
@@ -60,6 +61,7 @@ public class Nova implements ClientModInitializer {
         add("Player", "AutoEat", true);
         add("Player", "AntiAFK", true);
         add("Player", "AutoRespawn", false);
+        add("Visuals", "X-Ray", true);
         add("Visuals", "XYZ", false);
         add("Visuals", "FPS", false);
         add("Visuals", "CPS", false);
@@ -72,6 +74,12 @@ public class Nova implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.consumeClick()) mc.setScreen(new MenuScreen());
+            boolean want = mc.level != null && on("X-Ray");
+            if (want != xray) {
+                xray = want;
+                mc.smartCull = !want;
+                if (mc.level != null) mc.levelRenderer.allChanged();
+            }
             if (mc.player != null && mc.level != null && mc.gameMode != null) tick(mc);
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nova", "hud"), (g, delta) -> hud(g));
@@ -82,7 +90,7 @@ public class Nova implements ClientModInitializer {
         ticks++;
         if (on("AutoRespawn") && mc.screen instanceof DeathScreen) { p.respawn(); mc.setScreen(null); }
 
-        if (on("Fullbright")) {
+        if (on("Fullbright") || xray) {
             if (!p.hasEffect(MobEffects.NIGHT_VISION) || gaveVision) {
                 p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, false, false));
                 gaveVision = true;
