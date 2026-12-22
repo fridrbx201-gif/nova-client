@@ -35,7 +35,7 @@ public class MenuScreen extends Screen {
         String q = query.trim().toLowerCase(Locale.ROOT);
         if (q.isEmpty()) {
             for (var mod : Nova.MODULES.values())
-                if (second.contains(mod.category) == (page == 1)) m.computeIfAbsent(mod.category, k -> new ArrayList<>()).add(mod);
+                if ((mod.category.equals("Effects") ? 2 : second.contains(mod.category) ? 1 : 0) == page) m.computeIfAbsent(mod.category, k -> new ArrayList<>()).add(mod);
         } else {
             int n = 0;
             for (var mod : Nova.MODULES.values()) {
@@ -47,7 +47,7 @@ public class MenuScreen extends Screen {
         return m;
     }
 
-    private int left() { return (width - (5 * W + 4 * GAP)) / 2; }
+    private int left() { return (width - (columns().size() * (W + GAP) - GAP)) / 2; }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float delta) {
@@ -71,7 +71,7 @@ public class MenuScreen extends Screen {
         String hint = binding != null ? "Клавиша для " + binding.name + " (Esc - убрать)" : "ПКМ: клавиша, колесо: избранное";
         g.drawCenteredString(font, hint, width / 2, 20, 0xFFFFFFFF);
         super.render(g, mx, my, delta);
-        g.drawCenteredString(font, "[ Страница " + (page + 1) + " / 2 ]     [ Главная ]", width / 2, height - 60, accent);
+        g.drawCenteredString(font, "[ Страница " + (page + 1) + " / 3 ]     [ Главная ]", width / 2, height - 60, accent);
         g.drawCenteredString(font, "[ Assistant ]     [ HUD Editor ]", width / 2, height - 12, accent);
         g.drawCenteredString(font, "[ Quick Text ]     [ Coordinates ]", width / 2, height - 42, accent);
         g.drawCenteredString(font, "[ Color ]     [ Theme ]", width / 2, height - 24, accent);
@@ -92,7 +92,7 @@ public class MenuScreen extends Screen {
         if (super.mouseClicked(e, doubled)) return true;
         double mx = e.x(), my = e.y();
         if (my >= height - 64 && my < height - 48) {
-            if (mx < width / 2.0) page = 1 - page;
+            if (mx < width / 2.0) page = (page + 1) % 3;
             else minecraft.setScreen(new DashboardScreen());
             return true;
         }

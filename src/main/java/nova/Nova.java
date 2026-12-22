@@ -96,6 +96,8 @@ public class Nova implements ClientModInitializer {
         add("Status", "RGB", false);
         add("Items", "StackCounter", false);
         add("Items", "InvHistory", false);
+        for (String name : Effects.NAMES) add("Effects", name, false);
+        Effects.init();
         for (Module mod : MODULES.values()) mod.on = Data.INSTANCE.enabled.contains(mod.name);
         color = Math.floorMod(Data.INSTANCE.color, COLORS.length);
         light = Data.INSTANCE.light;
@@ -130,6 +132,7 @@ public class Nova implements ClientModInitializer {
         var p = mc.player;
         ticks++;
         Extras.tick(mc);
+        Effects.tick(mc);
         Dashboard.tick(mc);
         Tools.tick(mc);
         for (var bind : Data.INSTANCE.binds.entrySet()) {
@@ -265,6 +268,8 @@ public class Nova implements ClientModInitializer {
         if (mouse && !wasMouse && mc.screen == null) clicks.add(now);
         wasMouse = mouse;
         while (!clicks.isEmpty() && now - clicks.peek() > 1000) clicks.poll();
+
+        Effects.hud(mc, g);
 
         move(g, "text");
         int[] row = {4};
