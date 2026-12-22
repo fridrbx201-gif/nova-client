@@ -1,0 +1,69 @@
+package nova;
+
+import java.util.*;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+
+public class MenuScreen extends Screen {
+    private static final int W = 92, ROW = 18, GAP = 6;
+
+    MenuScreen() { super(Component.literal("Nova")); }
+
+    @Override
+    public boolean isPauseScreen() { return false; }
+
+    private Map<String, List<Nova.Module>> columns() {
+        Map<String, List<Nova.Module>> m = new LinkedHashMap<>();
+        for (var mod : Nova.MODULES.values()) m.computeIfAbsent(mod.category, k -> new ArrayList<>()).add(mod);
+        return m;
+    }
+
+    private int left() { return (width - (4 * W + 3 * GAP)) / 2; }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float delta) {
+        int bg = Nova.light ? 0xF0E8E8EE : 0xF01B1A20;
+        int text = Nova.light ? 0xFF202028 : 0xFFFFFFFF;
+        int accent = Nova.COLORS[Nova.color];
+        int x = left();
+        for (var col : columns().entrySet()) {
+            int y = 30;
+            g.fill(x, y, x + W, y + 22 + col.getValue().size() * ROW, bg);
+            g.drawCenteredString(font, col.getKey(), x + W / 2, y + 7, accent);
+            y += 22;
+            for (var m : col.getValue()) {
+                boolean locked = m.soloOnly && !Nova.solo();
+                g.drawString(font, m.name, x + 6, y + 5, locked || !m.on ? 0xFF808088 : text, false);
+                g.fill(x + W - 16, y + 5, x + W - 6, y + 13, m.on && !locked ? accent : 0xFF45444D);
+                y += ROW;
+            }
+            x += W + GAP;
+        }
+        g.drawCenteredString(font, "[ Color ]     [ Theme ]", width / 2, height - 24, accent);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
+        double mx = e.x(), my = e.y();
+        if (my >= height - 30) {
+            if (mx < width / 2.0) Nova.color = (Nova.color + 1) % Nova.COLORS.length;
+            else Nova.light = !Nova.light;
+            return true;
+        }
+        int x = left();
+        for (var col : columns().values()) {
+            int y = 52;
+            for (var m : col) {
+                if (mx >= x && mx < x + W && my >= y && my < y + ROW) {
+                    m.on = !m.on;
+                    return true;
+                }
+                y += ROW;
+            }
+            x += W + GAP;
+        }
+        return super.mouseClicked(e, doubled);
+    }
+}
