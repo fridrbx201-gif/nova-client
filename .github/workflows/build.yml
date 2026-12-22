@@ -1,9 +1,7 @@
-name: build
-on: [push, workflow_dispatch]
-permissions:
-  contents: write
+name: probe
+on: [push]
 jobs:
-  build:
+  probe:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,25 +9,11 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '9.2.1' }
-      - run: gradle build --stacktrace
-      - uses: actions/upload-artifact@v4
-        with: { name: nova-jar, path: build/libs/*.jar }
-  launcher:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Compile launcher
-        shell: cmd
-        run: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /codepage:65001 /target:winexe /out:NovaLauncher.exe /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll launcher\NovaLauncher.cs
-      - uses: actions/upload-artifact@v4
-        with: { name: nova-launcher, path: NovaLauncher.exe }
-  release:
-    needs: [build, launcher]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { path: out, merge-multiple: true }
-      - name: Publish release
-        run: gh release create "build-${{ github.run_number }}" out/* --repo "$GITHUB_REPOSITORY" --title "Nova Client ${{ github.run_number }}" --notes "Fabric 1.21.11" --latest
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - run: gradle build
+      - name: Print method signatures
+        run: |
+          JAR=$(find "$HOME/.gradle" .gradle -name '*.jar' -name '*minecraft*' | while read j; do unzip -l "$j" | grep -q 'net/minecraft/client/renderer/ItemInHandRenderer.class' && echo "$j" && break; done)
+          for pair in "net.minecraft.client.renderer.ItemInHandRenderer renderArmWithItem" "net.minecraft.world.level.block.Block shouldRenderFace" "net.minecraft.client.Minecraft shouldEntityAppearGlowing" "net.minecraft.client.gui.Gui renderCrosshair"; do
+            set -- $pair
+            echo "::notice::$2 => $(javap -p -s -cp "$JAR" $1 | grep -A1 " $2(" | tr '\n' ' ')"
+          done
