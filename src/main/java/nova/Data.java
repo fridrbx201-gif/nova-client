@@ -21,6 +21,10 @@ final class Data {
     java.util.Set<String> enabled = new java.util.HashSet<>();
     java.util.Map<String, Integer> binds = new java.util.HashMap<>();
     int color;
+    java.util.Set<String> favorites = new java.util.HashSet<>();
+    java.util.Set<String> hidden = new java.util.HashSet<>();
+    java.util.Map<String, Float> scales = new java.util.HashMap<>();
+    float scale(String id) { return scales.getOrDefault(id, 1f); }
     long playSeconds;
     String lastServer = "-", lastPos = "-";
     int lastPing = -1;

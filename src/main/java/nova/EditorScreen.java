@@ -14,18 +14,19 @@ public class EditorScreen extends Screen {
     EditorScreen() { super(Component.literal("NOVA Overlay Editor")); }
 
     private int[] box(int i) {
-        int[][] base = {{4, 4, 90, 40}, {4, height - 80, 64, 68}, {width / 2 + 10, height - 58, 72, 16}, {width - 68, 4, 64, 64}};
+        int[] base = Nova.anchor(IDS[i], width, height);
         int[] o = Data.INSTANCE.offset(IDS[i]);
-        return new int[]{base[i][0] + o[0], base[i][1] + o[1], base[i][2], base[i][3]};
+        float s = Data.INSTANCE.scale(IDS[i]);
+        return new int[]{base[0] + o[0], base[1] + o[1], (int) (base[2] * s), (int) (base[3] * s)};
     }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float delta) {
-        g.drawCenteredString(font, "Перетащите блоки мышкой, Esc - выход", width / 2, height / 2, 0xFFFFFFFF);
+        g.drawCenteredString(font, "Тяните - двигать, колесо - размер, ПКМ - скрыть, Esc - выход", width / 2, height / 2, 0xFFFFFFFF);
         for (int i = 0; i < IDS.length; i++) {
             int[] b = box(i);
             g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], 0x80000000 | (Nova.COLORS[Nova.color] & 0xFFFFFF));
-            g.drawString(font, NAMES[i], b[0] + 2, b[1] + 2, 0xFFFFFFFF, true);
+            g.drawString(font, NAMES[i] + (Data.INSTANCE.hidden.contains(IDS[i]) ? " (скрыт)" : ""), b[0] + 2, b[1] + 2, 0xFFFFFFFF, true);
         }
     }
 
@@ -34,10 +35,29 @@ public class EditorScreen extends Screen {
         for (int i = 0; i < IDS.length; i++) {
             int[] b = box(i);
             if (e.x() >= b[0] && e.x() < b[0] + b[2] && e.y() >= b[1] && e.y() < b[1] + b[3]) {
+                if (e.button() == 1) {
+                    if (!Data.INSTANCE.hidden.remove(IDS[i])) Data.INSTANCE.hidden.add(IDS[i]);
+                    Data.save();
+                    return true;
+                }
                 dragging = IDS[i];
                 int[] o = Data.INSTANCE.offset(dragging);
                 grabX = e.x() - o[0];
                 grabY = e.y() - o[1];
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double sx, double sy) {
+        for (int i = 0; i < IDS.length; i++) {
+            int[] b = box(i);
+            if (x >= b[0] && x < b[0] + b[2] && y >= b[1] && y < b[1] + b[3]) {
+                float s = Math.clamp(Data.INSTANCE.scale(IDS[i]) + (float) sy * 0.1f, 0.5f, 2f);
+                Data.INSTANCE.scales.put(IDS[i], s);
+                Data.save();
                 return true;
             }
         }

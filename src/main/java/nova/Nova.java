@@ -104,7 +104,11 @@ public class Nova implements ClientModInitializer {
         KeyMapping open = KeyBindingHelper.registerKeyBinding(
                 new KeyMapping("key.nova.menu", GLFW.GLFW_KEY_P, cat));
 
+        KeyMapping openShift = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping("key.nova.menu_shift", GLFW.GLFW_KEY_RIGHT_SHIFT, cat));
+
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (openShift.consumeClick()) mc.setScreen(new MenuScreen());
             while (open.consumeClick()) mc.setScreen(new MenuScreen());
             mobEsp = mc.level != null && on("MobESP");
             boolean want = mc.level != null && on("X-Ray");
@@ -334,10 +338,24 @@ public class Nova implements ClientModInitializer {
         g.pose().popMatrix();
     }
 
+    /** Default position and size of a movable HUD element: x, y, width, height. */
+    static int[] anchor(String id, int w, int h) {
+        return switch (id) {
+            case "text" -> new int[]{4, 4, 90, 40};
+            case "keys" -> new int[]{4, h - 80, 64, 68};
+            case "armor" -> new int[]{w / 2 + 10, h - 58, 72, 16};
+            default -> new int[]{w - 68, 4, 64, 64};
+        };
+    }
+
     private static void move(GuiGraphics g, String id) {
         int[] o = Data.INSTANCE.offset(id);
+        int[] a = anchor(id, g.guiWidth(), g.guiHeight());
+        float s = Data.INSTANCE.hidden.contains(id) ? 0f : Data.INSTANCE.scale(id);
         g.pose().pushMatrix();
-        g.pose().translate((float) o[0], (float) o[1]);
+        g.pose().translate((float) (a[0] + o[0]), (float) (a[1] + o[1]));
+        g.pose().scale(s, s);
+        g.pose().translate((float) -a[0], (float) -a[1]);
     }
 
     private int line(GuiGraphics g, String s, int y) {

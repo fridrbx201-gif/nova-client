@@ -2,6 +2,7 @@ package nova;
 
 import java.util.*;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -10,6 +11,16 @@ import net.minecraft.network.chat.Component;
 public class MenuScreen extends Screen {
     private Nova.Module binding;
     private static int page;
+    private String query = "";
+
+    @Override
+    protected void init() {
+        var box = new EditBox(font, width / 2 - 80, 3, 160, 14, Component.literal("Поиск"));
+        box.setHint(Component.literal("Поиск модулей..."));
+        box.setValue(query);
+        box.setResponder(s -> query = s);
+        addRenderableWidget(box);
+    }
     private static final int W = 88, ROW = 18, GAP = 4;
 
     MenuScreen() { super(Component.literal("Nova")); }
@@ -21,8 +32,18 @@ public class MenuScreen extends Screen {
         Map<String, List<Nova.Module>> m = new LinkedHashMap<>();
         Set<String> second = new HashSet<>();
         for (String[] col : Extras.PAGE) second.add(col[0]);
-        for (var mod : Nova.MODULES.values())
-            if (second.contains(mod.category) == (page == 1)) m.computeIfAbsent(mod.category, k -> new ArrayList<>()).add(mod);
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        if (q.isEmpty()) {
+            for (var mod : Nova.MODULES.values())
+                if (second.contains(mod.category) == (page == 1)) m.computeIfAbsent(mod.category, k -> new ArrayList<>()).add(mod);
+        } else {
+            int n = 0;
+            for (var mod : Nova.MODULES.values()) {
+                if (!mod.name.toLowerCase(Locale.ROOT).contains(q) || n >= 35) continue;
+                m.computeIfAbsent("Найдено " + (n++ / 7 + 1), k -> new ArrayList<>()).add(mod);
+            }
+        }
+        for (var list : m.values()) list.sort(Comparator.comparing(mod -> !Data.INSTANCE.favorites.contains(mod.name)));
         return m;
     }
 
@@ -41,14 +62,15 @@ public class MenuScreen extends Screen {
             y += 22;
             for (var m : col.getValue()) {
                 boolean locked = m.soloOnly && !Nova.solo();
-                g.drawString(font, m.name, x + 6, y + 5, locked || !m.on ? 0xFF808088 : text, false);
+                g.drawString(font, (Data.INSTANCE.favorites.contains(m.name) ? "★" : "") + m.name, x + 4, y + 5, locked || !m.on ? 0xFF808088 : text, false);
                 g.fill(x + W - 16, y + 5, x + W - 6, y + 13, m.on && !locked ? accent : 0xFF45444D);
                 y += ROW;
             }
             x += W + GAP;
         }
-        String hint = binding != null ? "Клавиша для " + binding.name + " (Esc - убрать)" : "ПКМ по функции: назначить клавишу";
-        g.drawCenteredString(font, hint, width / 2, 16, 0xFFFFFFFF);
+        String hint = binding != null ? "Клавиша для " + binding.name + " (Esc - убрать)" : "ПКМ: клавиша, колесо: избранное";
+        g.drawCenteredString(font, hint, width / 2, 20, 0xFFFFFFFF);
+        super.render(g, mx, my, delta);
         g.drawCenteredString(font, "[ Страница " + (page + 1) + " / 2 ]     [ Главная ]", width / 2, height - 60, accent);
         g.drawCenteredString(font, "[ Assistant ]     [ HUD Editor ]", width / 2, height - 12, accent);
         g.drawCenteredString(font, "[ Quick Text ]     [ Coordinates ]", width / 2, height - 42, accent);
@@ -67,6 +89,7 @@ public class MenuScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
+        if (super.mouseClicked(e, doubled)) return true;
         double mx = e.x(), my = e.y();
         if (my >= height - 64 && my < height - 48) {
             if (mx < width / 2.0) page = 1 - page;
@@ -94,7 +117,10 @@ public class MenuScreen extends Screen {
             int y = 52;
             for (var m : col) {
                 if (mx >= x && mx < x + W && my >= y && my < y + ROW) {
-                    if (e.button() == 1) binding = m;
+                    if (e.button() == 2) {
+                        if (!Data.INSTANCE.favorites.remove(m.name)) Data.INSTANCE.favorites.add(m.name);
+                        Data.save();
+                    } else if (e.button() == 1) binding = m;
                     else Nova.toggle(m);
                     return true;
                 }
@@ -102,6 +128,6 @@ public class MenuScreen extends Screen {
             }
             x += W + GAP;
         }
-        return super.mouseClicked(e, doubled);
+        return false;
     }
 }
