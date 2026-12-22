@@ -18,4 +18,5 @@ Not tested in game yet. CI only checks that the project compiles.
 | HUD editor: move, resize, hide | done for 4 blocks; opacity and per-element colour missing |
 | Utility modules, waypoints, quick text, dashboard | done |
 | Assistant | simple commands only, not an AI |
-| Animations, icons, launcher, replay, theme store, plugins, cloud | not implemented |
+| Animations, icons, replay, theme store, plugins, cloud | not implemented |
+| Windows launcher (installs a profile for the official launcher) | first version, not tested |

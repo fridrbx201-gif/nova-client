@@ -14,7 +14,22 @@ jobs:
       - run: gradle build --stacktrace
       - uses: actions/upload-artifact@v4
         with: { name: nova-jar, path: build/libs/*.jar }
-      - name: Publish JAR
-        run: gh release create "build-${{ github.run_number }}" build/libs/*.jar --title "Nova Client ${{ github.run_number }}" --notes "Fabric 1.21.11" --latest
+  launcher:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile launcher
+        shell: cmd
+        run: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /codepage:65001 /target:winexe /out:NovaLauncher.exe /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll launcher\NovaLauncher.cs
+      - uses: actions/upload-artifact@v4
+        with: { name: nova-launcher, path: NovaLauncher.exe }
+  release:
+    needs: [build, launcher]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: Publish release
+        run: gh release create "build-${{ github.run_number }}" out/* --repo "$GITHUB_REPOSITORY" --title "Nova Client ${{ github.run_number }}" --notes "Fabric 1.21.11" --latest
         env:
           GH_TOKEN: ${{ github.token }}
