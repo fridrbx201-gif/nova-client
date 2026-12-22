@@ -5,10 +5,12 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
@@ -113,6 +115,10 @@ public class Nova implements ClientModInitializer {
             }
             if (mc.player != null && mc.level != null && mc.gameMode != null) tick(mc);
         });
+        ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+            if (screen instanceof TitleScreen)
+                ScreenEvents.afterRender(screen).register((s, g, mx, my, delta) -> Dashboard.draw(g, 4, 4, Math.min(150, w / 2 - 108)));
+        });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nova", "hud"), (g, delta) -> hud(g));
     }
 
@@ -120,6 +126,7 @@ public class Nova implements ClientModInitializer {
         var p = mc.player;
         ticks++;
         Extras.tick(mc);
+        Dashboard.tick(mc);
         Tools.tick(mc);
         for (var bind : Data.INSTANCE.binds.entrySet()) {
             boolean down = GLFW.glfwGetKey(mc.getWindow().handle(), bind.getValue()) == GLFW.GLFW_PRESS;

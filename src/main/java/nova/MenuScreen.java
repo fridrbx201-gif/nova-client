@@ -49,7 +49,7 @@ public class MenuScreen extends Screen {
         }
         String hint = binding != null ? "Клавиша для " + binding.name + " (Esc - убрать)" : "ПКМ по функции: назначить клавишу";
         g.drawCenteredString(font, hint, width / 2, 16, 0xFFFFFFFF);
-        g.drawCenteredString(font, "[ Страница " + (page + 1) + " / 2 ]", width / 2, height - 60, accent);
+        g.drawCenteredString(font, "[ Страница " + (page + 1) + " / 2 ]     [ Главная ]", width / 2, height - 60, accent);
         g.drawCenteredString(font, "[ Assistant ]     [ HUD Editor ]", width / 2, height - 12, accent);
         g.drawCenteredString(font, "[ Quick Text ]     [ Coordinates ]", width / 2, height - 42, accent);
         g.drawCenteredString(font, "[ Color ]     [ Theme ]", width / 2, height - 24, accent);
@@ -69,7 +69,8 @@ public class MenuScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
         double mx = e.x(), my = e.y();
         if (my >= height - 64 && my < height - 48) {
-            page = 1 - page;
+            if (mx < width / 2.0) page = 1 - page;
+            else minecraft.setScreen(new DashboardScreen());
             return true;
         }
         if (my >= height - 15) {
