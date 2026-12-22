@@ -35,7 +35,7 @@ public class MenuScreen extends Screen {
         String q = query.trim().toLowerCase(Locale.ROOT);
         if (q.isEmpty()) {
             for (var mod : Nova.MODULES.values())
-                if ((mod.category.equals("Effects") ? 2 : second.contains(mod.category) ? 1 : 0) == page) m.computeIfAbsent(mod.category, k -> new ArrayList<>()).add(mod);
+                if ((mod.category.equals("Effects") || mod.category.equals("Style") ? 2 : second.contains(mod.category) ? 1 : 0) == page) m.computeIfAbsent(mod.category, k -> new ArrayList<>()).add(mod);
         } else {
             int n = 0;
             for (var mod : Nova.MODULES.values()) {

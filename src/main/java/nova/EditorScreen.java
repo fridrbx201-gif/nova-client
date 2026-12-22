@@ -1,6 +1,7 @@
 package nova;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -13,6 +14,21 @@ public class EditorScreen extends Screen {
 
     EditorScreen() { super(Component.literal("NOVA Overlay Editor")); }
 
+    @Override
+    protected void init() {
+        String[] shapes = {"крест", "крест с точкой", "точка", "квадрат"};
+        addRenderableWidget(Button.builder(Component.literal("Прицел: " + shapes[Data.INSTANCE.crossShape]), b -> {
+            Data.INSTANCE.crossShape = (Data.INSTANCE.crossShape + 1) % shapes.length;
+            Data.save();
+            rebuildWidgets();
+        }).bounds(width / 2 - 100, height / 2 + 14, 130, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Размер: " + Data.INSTANCE.crossSize), b -> {
+            Data.INSTANCE.crossSize = Data.INSTANCE.crossSize % 8 + 2;
+            Data.save();
+            rebuildWidgets();
+        }).bounds(width / 2 + 34, height / 2 + 14, 66, 20).build());
+    }
+
     private int[] box(int i) {
         int[] base = Nova.anchor(IDS[i], width, height);
         int[] o = Data.INSTANCE.offset(IDS[i]);
@@ -22,6 +38,7 @@ public class EditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float delta) {
+        super.render(g, mx, my, delta);
         g.drawCenteredString(font, "Тяните - двигать, колесо - размер, ПКМ - скрыть, Esc - выход", width / 2, height / 2, 0xFFFFFFFF);
         for (int i = 0; i < IDS.length; i++) {
             int[] b = box(i);
@@ -32,6 +49,7 @@ public class EditorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
+        if (super.mouseClicked(e, doubled)) return true;
         for (int i = 0; i < IDS.length; i++) {
             int[] b = box(i);
             if (e.x() >= b[0] && e.x() < b[0] + b[2] && e.y() >= b[1] && e.y() < b[1] + b[3]) {
