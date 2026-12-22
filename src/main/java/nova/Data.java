@@ -21,6 +21,8 @@ final class Data {
     java.util.Set<String> enabled = new java.util.HashSet<>();
     java.util.Map<String, Integer> binds = new java.util.HashMap<>();
     int color;
+    java.util.Map<String, int[]> offsets = new java.util.HashMap<>();
+    int[] offset(String id) { return offsets.computeIfAbsent(id, k -> new int[2]); }
     boolean light;
 
     static Data INSTANCE = load();

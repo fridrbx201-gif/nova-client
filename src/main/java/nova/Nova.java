@@ -18,6 +18,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -30,6 +31,7 @@ import org.lwjgl.glfw.GLFW;
 
 public class Nova implements ClientModInitializer {
     public static volatile boolean xray;
+    public static volatile boolean mobEsp;
     static final class Module {
         final String category, name; final boolean soloOnly; boolean on;
         Module(String c, String n, boolean s) { category = c; name = n; soloOnly = s; }
@@ -82,6 +84,9 @@ public class Nova implements ClientModInitializer {
         add("World", "X-Ray", true);
         add("World", "ItemFinder", true);
         add("World", "Minimap", false);
+        add("World", "MobESP", true);
+        for (String[] col : Extras.PAGE)
+            for (int i = 1; i < col.length; i++) add(col[0], col[i], false);
         for (Module mod : MODULES.values()) mod.on = Data.INSTANCE.enabled.contains(mod.name);
         color = Math.floorMod(Data.INSTANCE.color, COLORS.length);
         light = Data.INSTANCE.light;
@@ -92,6 +97,7 @@ public class Nova implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.consumeClick()) mc.setScreen(new MenuScreen());
+            mobEsp = mc.level != null && on("MobESP");
             boolean want = mc.level != null && on("X-Ray");
             if (want != xray) {
                 xray = want;
@@ -106,6 +112,7 @@ public class Nova implements ClientModInitializer {
     private void tick(Minecraft mc) {
         var p = mc.player;
         ticks++;
+        Extras.tick(mc);
         for (var bind : Data.INSTANCE.binds.entrySet()) {
             boolean down = GLFW.glfwGetKey(mc.getWindow().handle(), bind.getValue()) == GLFW.GLFW_PRESS;
             if (!down) { heldBinds.remove(bind.getKey()); continue; }
@@ -240,7 +247,13 @@ public class Nova implements ClientModInitializer {
         wasMouse = mouse;
         while (!clicks.isEmpty() && now - clicks.peek() > 1000) clicks.poll();
 
-        int y = 4;
+        move(g, "text");
+        int[] row = {4};
+        if (on("MobESP") && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity mob)
+            row[0] = line(g, mob.getName().getString() + ": " + Math.round(mob.getHealth()) + " HP, в руке: "
+                    + mob.getMainHandItem().getHoverName().getString(), row[0]);
+        Extras.hud(mc, s -> row[0] = line(g, s, row[0]));
+        int y = row[0];
         if (on("FPS")) y = line(g, "FPS: " + mc.getFps(), y);
         if (on("CPS")) y = line(g, "CPS: " + clicks.size(), y);
         if (on("XYZ")) y = line(g, String.format("XYZ: %.1f / %.1f / %.1f", p.getX(), p.getY(), p.getZ()), y);
@@ -264,6 +277,9 @@ public class Nova implements ClientModInitializer {
                         + item.getItem().getHoverName().getString() + ": " + Math.round(p.distanceTo(item)) + " м", y);
         }
 
+        g.pose().popMatrix();
+
+        move(g, "map");
         if (on("Minimap")) {
             int left = g.guiWidth() - 68, top = 4;
             g.fill(left - 2, top - 2, left + 66, top + 66, 0xC0000000);
@@ -274,14 +290,21 @@ public class Nova implements ClientModInitializer {
             g.drawCenteredString(mc.font, "N " + arrow(mc, 0, -1), left + 32, top + 70, 0xFFFFFFFF);
         }
 
+        g.pose().popMatrix();
+
+        move(g, "keys");
         if (on("Keystrokes")) {
             var o = mc.options;
+            y = g.guiHeight() - 84;
             key(g, "W", 26, y + 4, 20, o.keyUp.isDown());
             key(g, "A", 4, y + 26, 20, o.keyLeft.isDown());
             key(g, "S", 26, y + 26, 20, o.keyDown.isDown());
             key(g, "D", 48, y + 26, 20, o.keyRight.isDown());
             key(g, "SPACE", 4, y + 48, 64, o.keyJump.isDown());
         }
+        g.pose().popMatrix();
+
+        move(g, "armor");
         if (on("ArmorHUD")) {
             int x = g.guiWidth() / 2 + 10;
             for (EquipmentSlot s : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
@@ -292,6 +315,13 @@ public class Nova implements ClientModInitializer {
                 x += 18;
             }
         }
+        g.pose().popMatrix();
+    }
+
+    private static void move(GuiGraphics g, String id) {
+        int[] o = Data.INSTANCE.offset(id);
+        g.pose().pushMatrix();
+        g.pose().translate((float) o[0], (float) o[1]);
     }
 
     private int line(GuiGraphics g, String s, int y) {

@@ -1,1 +1,1 @@
-{"required":true,"package":"nova.mixin","compatibilityLevel":"JAVA_21","client":["BlockMixin"],"injectors":{"defaultRequire":1}}
+{"required":true,"package":"nova.mixin","compatibilityLevel":"JAVA_21","client":["BlockMixin","GlowMixin"],"injectors":{"defaultRequire":1}}

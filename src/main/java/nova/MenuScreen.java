@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 
 public class MenuScreen extends Screen {
     private Nova.Module binding;
+    private static int page;
     private static final int W = 88, ROW = 18, GAP = 4;
 
     MenuScreen() { super(Component.literal("Nova")); }
@@ -18,7 +19,10 @@ public class MenuScreen extends Screen {
 
     private Map<String, List<Nova.Module>> columns() {
         Map<String, List<Nova.Module>> m = new LinkedHashMap<>();
-        for (var mod : Nova.MODULES.values()) m.computeIfAbsent(mod.category, k -> new ArrayList<>()).add(mod);
+        Set<String> second = new HashSet<>();
+        for (String[] col : Extras.PAGE) second.add(col[0]);
+        for (var mod : Nova.MODULES.values())
+            if (second.contains(mod.category) == (page == 1)) m.computeIfAbsent(mod.category, k -> new ArrayList<>()).add(mod);
         return m;
     }
 
@@ -45,6 +49,8 @@ public class MenuScreen extends Screen {
         }
         String hint = binding != null ? "Клавиша для " + binding.name + " (Esc - убрать)" : "ПКМ по функции: назначить клавишу";
         g.drawCenteredString(font, hint, width / 2, 16, 0xFFFFFFFF);
+        g.drawCenteredString(font, "[ Страница " + (page + 1) + " / 2 ]", width / 2, height - 60, accent);
+        g.drawCenteredString(font, "[ Assistant ]     [ HUD Editor ]", width / 2, height - 12, accent);
         g.drawCenteredString(font, "[ Quick Text ]     [ Coordinates ]", width / 2, height - 42, accent);
         g.drawCenteredString(font, "[ Color ]     [ Theme ]", width / 2, height - 24, accent);
     }
@@ -62,11 +68,19 @@ public class MenuScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
         double mx = e.x(), my = e.y();
+        if (my >= height - 64 && my < height - 48) {
+            page = 1 - page;
+            return true;
+        }
+        if (my >= height - 15) {
+            minecraft.setScreen(mx < width / 2.0 ? new AssistantScreen() : new EditorScreen());
+            return true;
+        }
         if (my >= height - 48 && my < height - 30) {
             minecraft.setScreen(mx < width / 2.0 ? new QuickTextScreen() : new PointScreen());
             return true;
         }
-        if (my >= height - 30) {
+        if (my >= height - 30 && my < height - 15) {
             if (mx < width / 2.0) Nova.color = (Nova.color + 1) % Nova.COLORS.length;
             else Nova.light = !Nova.light;
             Data.INSTANCE.color = Nova.color;
