@@ -41,12 +41,17 @@ public class MenuScreen extends Screen {
             }
             x += W + GAP;
         }
+        g.drawCenteredString(font, "[ Quick Text ]     [ Coordinates ]", width / 2, height - 42, accent);
         g.drawCenteredString(font, "[ Color ]     [ Theme ]", width / 2, height - 24, accent);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
         double mx = e.x(), my = e.y();
+        if (my >= height - 48 && my < height - 30) {
+            minecraft.setScreen(mx < width / 2.0 ? new QuickTextScreen() : new PointScreen());
+            return true;
+        }
         if (my >= height - 30) {
             if (mx < width / 2.0) Nova.color = (Nova.color + 1) % Nova.COLORS.length;
             else Nova.light = !Nova.light;

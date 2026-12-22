@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -36,6 +37,8 @@ public class Nova implements ClientModInitializer {
     private final Deque<Long> clicks = new ArrayDeque<>();
     private boolean wasMouse, eating, sneaking, gaveVision;
     private int ticks;
+    private final Set<Data.Macro> held = new HashSet<>();
+    private long lastSent;
 
     static void add(String c, String n, boolean solo) { MODULES.put(n, new Module(c, n, solo)); }
 
@@ -88,6 +91,15 @@ public class Nova implements ClientModInitializer {
     private void tick(Minecraft mc) {
         var p = mc.player;
         ticks++;
+        for (Data.Macro m : Data.INSTANCE.macros) {
+            boolean down = GLFW.glfwGetKey(mc.getWindow().handle(), m.key) == GLFW.GLFW_PRESS;
+            if (!down) { held.remove(m); continue; }
+            if (held.add(m) && mc.screen == null && System.currentTimeMillis() - lastSent >= 1000) {
+                lastSent = System.currentTimeMillis();
+                if (m.text.startsWith("/")) p.connection.sendCommand(m.text.substring(1));
+                else p.connection.sendChat(m.text);
+            }
+        }
         if (on("AutoRespawn") && mc.screen instanceof DeathScreen) { p.respawn(); mc.setScreen(null); }
 
         if (on("Fullbright") || xray) {
@@ -151,6 +163,15 @@ public class Nova implements ClientModInitializer {
         if (on("FPS")) y = line(g, "FPS: " + mc.getFps(), y);
         if (on("CPS")) y = line(g, "CPS: " + clicks.size(), y);
         if (on("XYZ")) y = line(g, String.format("XYZ: %.1f / %.1f / %.1f", p.getX(), p.getY(), p.getZ()), y);
+
+        String dim = mc.level.dimension().identifier().toString();
+        for (Data.Point pt : Data.INSTANCE.points) {
+            if (!pt.dim.equals(dim)) continue;
+            double dx = pt.x + 0.5 - p.getX(), dy = pt.y - p.getY(), dz = pt.z + 0.5 - p.getZ();
+            float turn = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(dz, dx)) - 90f - p.getYRot());
+            String arrow = String.valueOf("↑↗→↘↓↙←↖".charAt(Math.floorMod(Math.round(turn / 45f), 8)));
+            y = line(g, arrow + " " + pt.name + ": " + Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz)) + " м", y);
+        }
 
         if (on("Keystrokes")) {
             var o = mc.options;
