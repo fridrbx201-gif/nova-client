@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 
 /** Cosmetic feedback for hits and kills. Nothing here changes gameplay. */
 final class Effects {
-    static final String[] NAMES = {"HitMarker", "DamageNumbers", "KillEffect", "KillSound", "KillBanner", "TargetHUD"};
+    static final String[] NAMES = {"HitMarker", "DamageNumbers", "KillEffect", "KillSound", "KillBanner", "TargetHUD", "DamageParticles"};
 
     private record Damage(float amount, long time) {}
 
@@ -42,7 +42,15 @@ final class Effects {
         if (target.level() != mc.level || now - hitAt > 5000) { target = null; return; }
 
         float health = target.getHealth();
-        if (health < lastHealth) damage.add(new Damage(lastHealth - health, now));
+        if (health < lastHealth) {
+            damage.add(new Damage(lastHealth - health, now));
+            if (Nova.on("DamageParticles")) {
+                var r = mc.level.getRandom();
+                for (int i = 0; i < 15; i++)
+                    mc.level.addParticle(ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(),
+                            (r.nextDouble() - 0.5), r.nextDouble() * 0.5, (r.nextDouble() - 0.5));
+            }
+        }
         lastHealth = health;
         if (!target.isDeadOrDying()) return;
 

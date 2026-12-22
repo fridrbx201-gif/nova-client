@@ -98,6 +98,8 @@ public class Nova implements ClientModInitializer {
         add("Items", "InvHistory", false);
         for (String name : Effects.NAMES) add("Effects", name, false);
         Effects.init();
+        for (String name : Ambient.AURAS) add("Aura", name, false);
+        for (String name : Ambient.NAMES) add("Ambient", name, false);
         for (String name : Style.NAMES) add("Style", name, false);
         for (Module mod : MODULES.values()) mod.on = Data.INSTANCE.enabled.contains(mod.name);
         color = Math.floorMod(Data.INSTANCE.color, COLORS.length);
@@ -135,6 +137,7 @@ public class Nova implements ClientModInitializer {
         Extras.tick(mc);
         Effects.tick(mc);
         Style.tick(mc);
+        Ambient.tick(mc);
         Dashboard.tick(mc);
         Tools.tick(mc);
         for (var bind : Data.INSTANCE.binds.entrySet()) {
