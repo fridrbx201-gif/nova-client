@@ -18,6 +18,11 @@ final class Data {
     List<Macro> macros = new ArrayList<>();
     List<Point> points = new ArrayList<>();
 
+    java.util.Set<String> enabled = new java.util.HashSet<>();
+    java.util.Map<String, Integer> binds = new java.util.HashMap<>();
+    int color;
+    boolean light;
+
     static Data INSTANCE = load();
 
     private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("nova.json"); }

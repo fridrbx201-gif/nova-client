@@ -18,6 +18,11 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
@@ -39,6 +44,8 @@ public class Nova implements ClientModInitializer {
     private int ticks;
     private final Set<Data.Macro> held = new HashSet<>();
     private long lastSent;
+    private final Set<String> heldBinds = new HashSet<>();
+    private final int[] map = new int[32 * 32];
 
     static void add(String c, String n, boolean solo) { MODULES.put(n, new Module(c, n, solo)); }
 
@@ -57,19 +64,27 @@ public class Nova implements ClientModInitializer {
     public void onInitializeClient() {
         add("Combat", "KillAura", true);
         add("Combat", "AutoClicker", true);
+        add("Combat", "AimAssist", true);
+        add("Combat", "Reach", true);
         add("Movement", "Sprint", false);
         add("Movement", "AutoJump", true);
         add("Movement", "SafeWalk", true);
+        add("Movement", "Speed", true);
         add("Player", "Fullbright", false);
         add("Player", "AutoEat", true);
         add("Player", "AntiAFK", true);
         add("Player", "AutoRespawn", false);
-        add("Visuals", "X-Ray", true);
         add("Visuals", "XYZ", false);
         add("Visuals", "FPS", false);
         add("Visuals", "CPS", false);
         add("Visuals", "Keystrokes", false);
         add("Visuals", "ArmorHUD", false);
+        add("World", "X-Ray", true);
+        add("World", "ItemFinder", true);
+        add("World", "Minimap", false);
+        for (Module mod : MODULES.values()) mod.on = Data.INSTANCE.enabled.contains(mod.name);
+        color = Math.floorMod(Data.INSTANCE.color, COLORS.length);
+        light = Data.INSTANCE.light;
 
         KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("nova", "main"));
         KeyMapping open = KeyBindingHelper.registerKeyBinding(
@@ -91,6 +106,14 @@ public class Nova implements ClientModInitializer {
     private void tick(Minecraft mc) {
         var p = mc.player;
         ticks++;
+        for (var bind : Data.INSTANCE.binds.entrySet()) {
+            boolean down = GLFW.glfwGetKey(mc.getWindow().handle(), bind.getValue()) == GLFW.GLFW_PRESS;
+            if (!down) { heldBinds.remove(bind.getKey()); continue; }
+            Module mod = MODULES.get(bind.getKey());
+            if (heldBinds.add(bind.getKey()) && mc.screen == null && mod != null) toggle(mod);
+        }
+        if (mc.hasSingleplayerServer() && ticks % 10 == 0) attributes(mc);
+        if (on("Minimap") && ticks % 10 == 0) scan(mc);
         for (Data.Macro m : Data.INSTANCE.macros) {
             boolean down = GLFW.glfwGetKey(mc.getWindow().handle(), m.key) == GLFW.GLFW_PRESS;
             if (!down) { held.remove(m); continue; }
@@ -134,13 +157,71 @@ public class Nova implements ClientModInitializer {
         if (on("AntiAFK") && ticks % 600 == 0 && p.onGround()) p.jumpFromGround();
 
         if (mc.screen != null) return;
+        if (on("AimAssist") && mc.options.keyAttack.isDown()) aim(mc);
         if (on("AutoClicker") && mc.options.keyAttack.isDown() && ticks % 3 == 0
                 && mc.hitResult instanceof EntityHitResult hit) attack(mc, hit.getEntity());
         if (on("KillAura") && !eating && p.getAttackStrengthScale(0) >= 1f) {
             for (Entity e : mc.level.entitiesForRendering()) {
-                if (e instanceof Enemy && e.isAlive() && p.distanceTo(e) <= 3.2f) { attack(mc, e); break; }
+                if (e instanceof Enemy && e.isAlive() && p.distanceTo(e) <= (on("Reach") ? 4.5f : 3.2f)) { attack(mc, e); break; }
             }
         }
+    }
+
+    static void toggle(Module mod) {
+        mod.on = !mod.on;
+        if (mod.on) Data.INSTANCE.enabled.add(mod.name); else Data.INSTANCE.enabled.remove(mod.name);
+        Data.save();
+    }
+
+    private void attributes(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        var id = mc.player.getUUID();
+        boolean reach = on("Reach"), speed = on("Speed");
+        server.execute(() -> {
+            var sp = server.getPlayerList().getPlayer(id);
+            if (sp == null) return;
+            modify(sp.getAttribute(Attributes.ENTITY_INTERACTION_RANGE), "reach", 1.5, reach);
+            modify(sp.getAttribute(Attributes.BLOCK_INTERACTION_RANGE), "block_reach", 1.5, reach);
+            modify(sp.getAttribute(Attributes.MOVEMENT_SPEED), "speed", 0.05, speed);
+        });
+    }
+
+    private static void modify(AttributeInstance a, String name, double amount, boolean enabled) {
+        if (a == null) return;
+        Identifier key = Identifier.fromNamespaceAndPath("nova", name);
+        if (enabled) a.addOrUpdateTransientModifier(new AttributeModifier(key, amount, AttributeModifier.Operation.ADD_VALUE));
+        else a.removeModifier(key);
+    }
+
+    private void aim(Minecraft mc) {
+        var p = mc.player;
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (!(e instanceof Enemy) || !e.isAlive() || p.distanceTo(e) > 4.5f || !p.hasLineOfSight(e)) continue;
+            double dx = e.getX() - p.getX(), dz = e.getZ() - p.getZ();
+            double dy = e.getY() + e.getBbHeight() * 0.6 - p.getEyeY();
+            float yaw = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(dz, dx)) - 90f - p.getYRot());
+            if (Math.abs(yaw) > 40f) continue;
+            float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))) - p.getXRot();
+            p.setYRot(p.getYRot() + yaw * 0.25f);
+            p.setXRot(p.getXRot() + pitch * 0.25f);
+            break;
+        }
+    }
+
+    private void scan(Minecraft mc) {
+        var pos = new BlockPos.MutableBlockPos();
+        for (int ix = 0; ix < 32; ix++) {
+            for (int iz = 0; iz < 32; iz++) {
+                int x = mc.player.getBlockX() + (ix - 16) * 2, z = mc.player.getBlockZ() + (iz - 16) * 2;
+                pos.set(x, mc.level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
+                map[ix * 32 + iz] = 0xFF000000 | mc.level.getBlockState(pos).getMapColor(mc.level, pos).col;
+            }
+        }
+    }
+
+    private static String arrow(Minecraft mc, double dx, double dz) {
+        float turn = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(dz, dx)) - 90f - mc.player.getYRot());
+        return String.valueOf("↑↗→↘↓↙←↖".charAt(Math.floorMod(Math.round(turn / 45f), 8)));
     }
 
     private void attack(Minecraft mc, Entity e) {
@@ -171,6 +252,26 @@ public class Nova implements ClientModInitializer {
             float turn = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(dz, dx)) - 90f - p.getYRot());
             String arrow = String.valueOf("↑↗→↘↓↙←↖".charAt(Math.floorMod(Math.round(turn / 45f), 8)));
             y = line(g, arrow + " " + pt.name + ": " + Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz)) + " м", y);
+        }
+
+        if (on("ItemFinder")) {
+            List<ItemEntity> items = new ArrayList<>();
+            for (Entity e : mc.level.entitiesForRendering())
+                if (e instanceof ItemEntity item && p.distanceTo(e) <= 32f) items.add(item);
+            items.sort(Comparator.comparingDouble(p::distanceTo));
+            for (ItemEntity item : items.subList(0, Math.min(4, items.size())))
+                y = line(g, arrow(mc, item.getX() - p.getX(), item.getZ() - p.getZ()) + " "
+                        + item.getItem().getHoverName().getString() + ": " + Math.round(p.distanceTo(item)) + " м", y);
+        }
+
+        if (on("Minimap")) {
+            int left = g.guiWidth() - 68, top = 4;
+            g.fill(left - 2, top - 2, left + 66, top + 66, 0xC0000000);
+            for (int ix = 0; ix < 32; ix++)
+                for (int iz = 0; iz < 32; iz++)
+                    g.fill(left + ix * 2, top + iz * 2, left + ix * 2 + 2, top + iz * 2 + 2, map[ix * 32 + iz]);
+            g.fill(left + 31, top + 31, left + 34, top + 34, COLORS[color]);
+            g.drawCenteredString(mc.font, "N " + arrow(mc, 0, -1), left + 32, top + 70, 0xFFFFFFFF);
         }
 
         if (on("Keystrokes")) {

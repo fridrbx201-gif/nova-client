@@ -3,11 +3,13 @@ package nova;
 import java.util.*;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 public class MenuScreen extends Screen {
-    private static final int W = 92, ROW = 18, GAP = 6;
+    private Nova.Module binding;
+    private static final int W = 88, ROW = 18, GAP = 4;
 
     MenuScreen() { super(Component.literal("Nova")); }
 
@@ -20,7 +22,7 @@ public class MenuScreen extends Screen {
         return m;
     }
 
-    private int left() { return (width - (4 * W + 3 * GAP)) / 2; }
+    private int left() { return (width - (5 * W + 4 * GAP)) / 2; }
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float delta) {
@@ -41,8 +43,20 @@ public class MenuScreen extends Screen {
             }
             x += W + GAP;
         }
+        String hint = binding != null ? "Клавиша для " + binding.name + " (Esc - убрать)" : "ПКМ по функции: назначить клавишу";
+        g.drawCenteredString(font, hint, width / 2, 16, 0xFFFFFFFF);
         g.drawCenteredString(font, "[ Quick Text ]     [ Coordinates ]", width / 2, height - 42, accent);
         g.drawCenteredString(font, "[ Color ]     [ Theme ]", width / 2, height - 24, accent);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent e) {
+        if (binding == null) return super.keyPressed(e);
+        if (e.key() == 256) Data.INSTANCE.binds.remove(binding.name);
+        else Data.INSTANCE.binds.put(binding.name, e.key());
+        Data.save();
+        binding = null;
+        return true;
     }
 
     @Override
@@ -55,6 +69,9 @@ public class MenuScreen extends Screen {
         if (my >= height - 30) {
             if (mx < width / 2.0) Nova.color = (Nova.color + 1) % Nova.COLORS.length;
             else Nova.light = !Nova.light;
+            Data.INSTANCE.color = Nova.color;
+            Data.INSTANCE.light = Nova.light;
+            Data.save();
             return true;
         }
         int x = left();
@@ -62,7 +79,8 @@ public class MenuScreen extends Screen {
             int y = 52;
             for (var m : col) {
                 if (mx >= x && mx < x + W && my >= y && my < y + ROW) {
-                    m.on = !m.on;
+                    if (e.button() == 1) binding = m;
+                    else Nova.toggle(m);
                     return true;
                 }
                 y += ROW;
