@@ -87,6 +87,13 @@ public class Nova implements ClientModInitializer {
         add("World", "MobESP", true);
         for (String[] col : Extras.PAGE)
             for (int i = 1; i < col.length; i++) add(col[0], col[i], false);
+        add("Info", "JoinNotify", false);
+        add("Place", "VillageFinder", true);
+        add("Travel", "RouteRecord", false);
+        add("Travel", "RouteReplay", true);
+        add("Status", "RGB", false);
+        add("Items", "StackCounter", false);
+        add("Items", "InvHistory", false);
         for (Module mod : MODULES.values()) mod.on = Data.INSTANCE.enabled.contains(mod.name);
         color = Math.floorMod(Data.INSTANCE.color, COLORS.length);
         light = Data.INSTANCE.light;
@@ -113,6 +120,7 @@ public class Nova implements ClientModInitializer {
         var p = mc.player;
         ticks++;
         Extras.tick(mc);
+        Tools.tick(mc);
         for (var bind : Data.INSTANCE.binds.entrySet()) {
             boolean down = GLFW.glfwGetKey(mc.getWindow().handle(), bind.getValue()) == GLFW.GLFW_PRESS;
             if (!down) { heldBinds.remove(bind.getKey()); continue; }
@@ -253,6 +261,7 @@ public class Nova implements ClientModInitializer {
             row[0] = line(g, mob.getName().getString() + ": " + Math.round(mob.getHealth()) + " HP, в руке: "
                     + mob.getMainHandItem().getHoverName().getString(), row[0]);
         Extras.hud(mc, s -> row[0] = line(g, s, row[0]));
+        Tools.hud(mc, s -> row[0] = line(g, s, row[0]));
         int y = row[0];
         if (on("FPS")) y = line(g, "FPS: " + mc.getFps(), y);
         if (on("CPS")) y = line(g, "CPS: " + clicks.size(), y);
