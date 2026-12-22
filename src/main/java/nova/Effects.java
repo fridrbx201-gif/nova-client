@@ -30,6 +30,7 @@ final class Effects {
                 if (living != target) lastHealth = living.getHealth();
                 target = living;
                 hitAt = markerAt = System.currentTimeMillis();
+                Fight.attack(Minecraft.getInstance(), living, player.fallDistance > 0 && !player.onGround());
             }
             return InteractionResult.PASS;
         });
@@ -38,12 +39,14 @@ final class Effects {
     static void tick(Minecraft mc) {
         long now = System.currentTimeMillis();
         damage.removeIf(d -> now - d.time() > 1000);
+        Fight.tick(mc, target);
         if (target == null) return;
         if (target.level() != mc.level || now - hitAt > 5000) { target = null; return; }
 
         float health = target.getHealth();
         if (health < lastHealth) {
             damage.add(new Damage(lastHealth - health, now));
+            Fight.damaged(target, lastHealth - health);
             if (Nova.on("DamageParticles")) {
                 var r = mc.level.getRandom();
                 for (int i = 0; i < 15; i++)
@@ -57,6 +60,7 @@ final class Effects {
         kills++;
         killAt = now;
         victim = target.getName().getString();
+        Fight.killed(victim);
         if (Nova.on("KillEffect")) {
             for (int i = 0; i < 60; i++) {
                 var r = mc.level.getRandom();

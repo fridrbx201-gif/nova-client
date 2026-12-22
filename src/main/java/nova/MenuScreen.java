@@ -35,7 +35,7 @@ public class MenuScreen extends Screen {
         String q = query.trim().toLowerCase(Locale.ROOT);
         if (q.isEmpty()) {
             for (var mod : Nova.MODULES.values())
-                if ((mod.category.equals("Effects") || mod.category.equals("Style") || mod.category.equals("Aura") || mod.category.equals("Ambient") ? 2 : second.contains(mod.category) ? 1 : 0) == page) m.computeIfAbsent(mod.category, k -> new ArrayList<>()).add(mod);
+                if (pageOf(mod.category, second) == page) m.computeIfAbsent(mod.category, k -> new ArrayList<>()).add(mod);
         } else {
             int n = 0;
             for (var mod : Nova.MODULES.values()) {
@@ -45,6 +45,12 @@ public class MenuScreen extends Screen {
         }
         for (var list : m.values()) list.sort(Comparator.comparing(mod -> !Data.INSTANCE.favorites.contains(mod.name)));
         return m;
+    }
+
+    private static int pageOf(String category, Set<String> second) {
+        for (String[] col : Fight.PAGE) if (col[0].equals(category)) return 3;
+        if (Set.of("Effects", "Style", "Aura", "Ambient").contains(category)) return 2;
+        return second.contains(category) ? 1 : 0;
     }
 
     private int left() { return (width - (columns().size() * (W + GAP) - GAP)) / 2; }
@@ -71,7 +77,7 @@ public class MenuScreen extends Screen {
         String hint = binding != null ? "Клавиша для " + binding.name + " (Esc - убрать)" : "ПКМ: клавиша, колесо: избранное";
         g.drawCenteredString(font, hint, width / 2, 20, 0xFFFFFFFF);
         super.render(g, mx, my, delta);
-        g.drawCenteredString(font, "[ Страница " + (page + 1) + " / 3 ]     [ Главная ]", width / 2, height - 60, accent);
+        g.drawCenteredString(font, "[ Страница " + (page + 1) + " / 4 ]     [ Главная ]", width / 2, height - 60, accent);
         g.drawCenteredString(font, "[ Assistant ]     [ HUD Editor ]", width / 2, height - 12, accent);
         g.drawCenteredString(font, "[ Quick Text ]     [ Coordinates ]", width / 2, height - 42, accent);
         g.drawCenteredString(font, "[ Color ]     [ Theme ]", width / 2, height - 24, accent);
@@ -92,7 +98,7 @@ public class MenuScreen extends Screen {
         if (super.mouseClicked(e, doubled)) return true;
         double mx = e.x(), my = e.y();
         if (my >= height - 64 && my < height - 48) {
-            if (mx < width / 2.0) page = (page + 1) % 3;
+            if (mx < width / 2.0) page = (page + 1) % 4;
             else minecraft.setScreen(new DashboardScreen());
             return true;
         }

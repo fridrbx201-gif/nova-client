@@ -98,6 +98,9 @@ public class Nova implements ClientModInitializer {
         add("Items", "InvHistory", false);
         for (String name : Effects.NAMES) add("Effects", name, false);
         Effects.init();
+        for (String[] col : Fight.PAGE)
+            for (int i = 1; i < col.length; i++) add(col[0], col[i], false);
+        add("Stats", "TargetGlow", true);
         for (String name : Ambient.AURAS) add("Aura", name, false);
         for (String name : Ambient.NAMES) add("Ambient", name, false);
         for (String name : Style.NAMES) add("Style", name, false);
@@ -275,6 +278,7 @@ public class Nova implements ClientModInitializer {
         while (!clicks.isEmpty() && now - clicks.peek() > 1000) clicks.poll();
 
         Effects.hud(mc, g);
+        Fight.hud(mc, g);
         Style.hud(mc, g);
 
         move(g, "text");
@@ -283,6 +287,7 @@ public class Nova implements ClientModInitializer {
             row[0] = line(g, mob.getName().getString() + ": " + Math.round(mob.getHealth()) + " HP, в руке: "
                     + mob.getMainHandItem().getHoverName().getString(), row[0]);
         Extras.hud(mc, s -> row[0] = line(g, s, row[0]));
+        Fight.lines(mc, s -> row[0] = line(g, s, row[0]));
         Tools.hud(mc, s -> row[0] = line(g, s, row[0]));
         int y = row[0];
         if (on("FPS")) y = line(g, "FPS: " + mc.getFps(), y);

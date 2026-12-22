@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class GlowMixin {
     @Inject(method = "shouldEntityAppearGlowing", at = @At("HEAD"), cancellable = true)
     private void nova$mobEsp(Entity e, CallbackInfoReturnable<Boolean> cir) {
-        if (Nova.mobEsp && e instanceof LivingEntity && !(e instanceof Player)) cir.setReturnValue(true);
+        if (e == nova.Fight.glow) cir.setReturnValue(true);
+        else if (Nova.mobEsp && e instanceof LivingEntity && !(e instanceof Player)) cir.setReturnValue(true);
     }
 }
