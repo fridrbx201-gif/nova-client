@@ -21,6 +21,7 @@ final class Data {
     java.util.Set<String> enabled = new java.util.HashSet<>();
     java.util.Map<String, Integer> binds = new java.util.HashMap<>();
     int color;
+    boolean vanillaMenu;
     int crossShape, crossSize = 4;
     java.util.Set<String> favorites = new java.util.HashSet<>();
     java.util.Set<String> hidden = new java.util.HashSet<>();

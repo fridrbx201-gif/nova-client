@@ -6,6 +6,9 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -116,6 +119,7 @@ public class Nova implements ClientModInitializer {
                 new KeyMapping("key.nova.menu_shift", GLFW.GLFW_KEY_RIGHT_SHIFT, cat));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            if (!Data.INSTANCE.vanillaMenu && mc.screen instanceof TitleScreen) mc.setScreen(new NovaTitleScreen());
             while (openShift.consumeClick()) mc.setScreen(new MenuScreen());
             while (open.consumeClick()) mc.setScreen(new MenuScreen());
             mobEsp = mc.level != null && on("MobESP");
@@ -128,8 +132,12 @@ public class Nova implements ClientModInitializer {
             if (mc.player != null && mc.level != null && mc.gameMode != null) tick(mc);
         });
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-            if (screen instanceof TitleScreen)
-                ScreenEvents.afterRender(screen).register((s, g, mx, my, delta) -> Dashboard.draw(g, 4, 4, Math.min(150, w / 2 - 108)));
+            if (!(screen instanceof TitleScreen) || !Data.INSTANCE.vanillaMenu) return;
+            ScreenEvents.afterRender(screen).register((s, g, mx, my, delta) -> Dashboard.draw(g, 4, 4, Math.min(150, w / 2 - 108)));
+            Screens.getButtons(screen).add(Button.builder(Component.literal("NOVA меню"), b -> {
+                Data.INSTANCE.vanillaMenu = false;
+                Data.save();
+            }).bounds(w - 84, 4, 80, 20).build());
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("nova", "hud"), (g, delta) -> hud(g));
     }
