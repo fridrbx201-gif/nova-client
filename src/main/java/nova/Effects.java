@@ -62,7 +62,7 @@ final class Effects {
         victim = target.getName().getString();
         Fight.killed(victim);
         if (Nova.on("KillEffect")) {
-            for (int i = 0; i < 60; i++) {
+            for (int i = 0; i < Data.INSTANCE.killParticles; i++) {
                 var r = mc.level.getRandom();
                 mc.level.addParticle(ParticleTypes.TOTEM_OF_UNDYING, target.getX(), target.getY() + 1, target.getZ(),
                         (r.nextDouble() - 0.5) * 0.8, r.nextDouble() * 0.7, (r.nextDouble() - 0.5) * 0.8);

@@ -1,22 +1,26 @@
-# NOVA Client 4.0 (alpha)
+# NOVA Client 4.0 (beta)
 
-Fabric mod for Minecraft 1.21.11. Needs Fabric Loader and Fabric API.
+Fabric mod for Minecraft Java 1.21.11.
 
-Install: put the JAR from Releases into `.minecraft/mods`.
-Build: JDK 21 and Gradle 9.2.1, then `gradle build` (result in `build/libs`).
-Run: start the Fabric profile and press P or Right Shift.
+## Install
+1. Install Fabric Loader for 1.21.11.
+2. Put Fabric API and the NOVA JAR (see Releases) into `.minecraft/mods`.
+3. Start the Fabric profile. Right Shift or P opens the menu.
 
-Combat modules and other gameplay advantages work in a private single-player world only.
+On Windows, `NovaLauncher.exe` does steps 1-2 as a separate "NOVA Client" profile.
+
+## Build
+JDK 21 and Gradle 9.2.1: `gradle build`. The JAR is in `build/libs`.
+
+## Menu
+Left click: toggle. Right click: bind a key. Middle click: favorite. Wheel: scroll.
+The Settings tab has module settings, theme editor, HUD editor, friends, quick text and waypoints.
+Death coordinates: enable the `DeathPoint` module (World tab).
+
+## Fair play
+Combat assistance, movement boosts, X-Ray and similar work only in a private single-player world.
+Check a server's rules before using any client mod there.
 
 ## Status
-
-Not tested in game yet. CI only checks that the project compiles.
-
-| Part | State |
-|---|---|
-| Mod, ClickGUI, search, favorites, key binds | done |
-| HUD editor: move, resize, hide | done for 4 blocks; opacity and per-element colour missing |
-| Utility modules, waypoints, quick text, dashboard | done |
-| Assistant | simple commands only, not an AI |
-| Animations, icons, replay, theme store, plugins, cloud | not implemented |
-| Windows launcher (installs a profile for the official launcher) | first version, not tested |
+Compiles in CI. Not yet tested in game. Not every module has its own settings.
+Not implemented: replay studio, theme store, plugins, cloud sync.

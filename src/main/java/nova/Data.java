@@ -21,6 +21,9 @@ final class Data {
     java.util.Set<String> enabled = new java.util.HashSet<>();
     java.util.Map<String, Integer> binds = new java.util.HashMap<>();
     int color;
+    int accent = 0xFF9B6BFF, background = 0xF01B1A20;
+    int mapStep = 2, itemRadius = 32, killParticles = 60, auraRadius = 10;
+    java.util.Set<String> friends = new java.util.LinkedHashSet<>();
     boolean vanillaMenu;
     int crossShape, crossSize = 4;
     java.util.Set<String> favorites = new java.util.HashSet<>();

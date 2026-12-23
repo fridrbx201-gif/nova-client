@@ -42,7 +42,7 @@ public class Nova implements ClientModInitializer {
         Module(String c, String n, boolean s) { category = c; name = n; soloOnly = s; }
     }
     static final Map<String, Module> MODULES = new LinkedHashMap<>();
-    static final int[] COLORS = {0xFFB4A0FF, 0xFF5AD1FF, 0xFF6EE7A0, 0xFFFF8A8A, 0xFFFFC857};
+    static final int[] COLORS = {0xFFB4A0FF, 0xFF5AD1FF, 0xFF6EE7A0, 0xFFFF8A8A, 0xFFFFC857, 0xFF9B6BFF};
     static int color = 0;
     static boolean light = false;
 
@@ -108,6 +108,7 @@ public class Nova implements ClientModInitializer {
         for (String name : Ambient.NAMES) add("Ambient", name, false);
         for (String name : Style.NAMES) add("Style", name, false);
         for (Module mod : MODULES.values()) mod.on = Data.INSTANCE.enabled.contains(mod.name);
+        COLORS[5] = Data.INSTANCE.accent;
         color = Math.floorMod(Data.INSTANCE.color, COLORS.length);
         light = Data.INSTANCE.light;
 
@@ -257,7 +258,7 @@ public class Nova implements ClientModInitializer {
         var pos = new BlockPos.MutableBlockPos();
         for (int ix = 0; ix < 32; ix++) {
             for (int iz = 0; iz < 32; iz++) {
-                int x = mc.player.getBlockX() + (ix - 16) * 2, z = mc.player.getBlockZ() + (iz - 16) * 2;
+                int x = mc.player.getBlockX() + (ix - 16) * Data.INSTANCE.mapStep, z = mc.player.getBlockZ() + (iz - 16) * Data.INSTANCE.mapStep;
                 pos.set(x, mc.level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
                 map[ix * 32 + iz] = 0xFF000000 | mc.level.getBlockState(pos).getMapColor(mc.level, pos).col;
             }
@@ -314,7 +315,7 @@ public class Nova implements ClientModInitializer {
         if (on("ItemFinder")) {
             List<ItemEntity> items = new ArrayList<>();
             for (Entity e : mc.level.entitiesForRendering())
-                if (e instanceof ItemEntity item && p.distanceTo(e) <= 32f) items.add(item);
+                if (e instanceof ItemEntity item && p.distanceTo(e) <= Data.INSTANCE.itemRadius) items.add(item);
             items.sort(Comparator.comparingDouble(p::distanceTo));
             for (ItemEntity item : items.subList(0, Math.min(4, items.size())))
                 y = line(g, arrow(mc, item.getX() - p.getX(), item.getZ() - p.getZ()) + " "

@@ -65,7 +65,8 @@ final class Ambient {
 
     private static void orbit(Minecraft mc, ParticleOptions type, double angle, double height) {
         var p = mc.player;
-        mc.level.addParticle(type, p.getX() + Math.cos(angle), p.getY() + height, p.getZ() + Math.sin(angle), 0, 0, 0);
+        mc.level.addParticle(type, p.getX() + Math.cos(angle) * Data.INSTANCE.auraRadius / 10.0, p.getY() + height,
+                p.getZ() + Math.sin(angle) * Data.INSTANCE.auraRadius / 10.0, 0, 0, 0);
     }
 
     private static void dot(Minecraft mc, double x, double y, double z) {

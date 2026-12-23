@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 final class Tools {
-    private static final int[] BASE = Nova.COLORS.clone();
+    static final int[] BASE = Nova.COLORS.clone();
     private static final List<Vec3> route = new ArrayList<>();
     private static final Deque<String> history = new ArrayDeque<>();
     private static Map<String, Integer> lastItems;
@@ -122,8 +122,12 @@ final class Tools {
         if (mc.getConnection() == null) return;
         Set<String> now = new HashSet<>();
         for (var info : mc.getConnection().getOnlinePlayers()) now.add(info.getProfile().name());
-        if (lastPlayers != null && Nova.on("JoinNotify"))
-            for (String n : now) if (!lastPlayers.contains(n)) say(mc, n + " вошёл в игру");
+        if (lastPlayers != null)
+            for (String n : now) {
+                if (lastPlayers.contains(n)) continue;
+                if (Data.INSTANCE.friends.stream().anyMatch(n::equalsIgnoreCase)) say(mc, "Друг " + n + " в сети");
+                else if (Nova.on("JoinNotify")) say(mc, n + " вошёл в игру");
+            }
         lastPlayers = now;
     }
 
